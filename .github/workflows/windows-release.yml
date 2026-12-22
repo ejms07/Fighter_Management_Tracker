@@ -1,0 +1,51 @@
+name: Windows release binaries
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build and upload
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            runner: windows-2022
+            target: x86_64-pc-windows-msvc
+            binary: Fighter_Management_Tracker-windows-x64.exe
+          - name: Windows ARM64
+            runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            binary: Fighter_Management_Tracker-windows-arm64.exe
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build standalone executable
+        run: cargo build --locked --release --target ${{ matrix.target }}
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+      - name: Upload executable to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          BINARY: ${{ matrix.binary }}
+        run: |
+          Copy-Item "target/${{ matrix.target }}/release/fighter-management-tracker.exe" "$env:BINARY"
+          gh release upload "$env:RELEASE_TAG" "$env:BINARY" --clobber --repo "$env:GITHUB_REPOSITORY"

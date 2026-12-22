@@ -94,3 +94,9 @@ require development packages for native windowing dependencies, and the
 executable may need `chmod +x` after copying it to Linux. Windows x64 has been
 smoke-tested. Windows ARM64 and Linux x64 have been cross-built but not tested
 on their target systems. macOS has not been built or tested.
+
+Prebuilt Windows x64 and ARM64 single-file executables are published on the
+[GitHub Releases](https://github.com/ejms07/Fighter_Management_Tracker/releases)
+page. The Windows release builds statically link the MSVC runtime; they still
+depend on Windows and its graphics components. The embedded user guide does
+not require a separate file.
