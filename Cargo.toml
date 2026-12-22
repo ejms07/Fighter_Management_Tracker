@@ -2,6 +2,7 @@
 name = "fighter-management-tracker"
 version = "0.1.0-preview.3"
 edition = "2021"
+license = "MIT"
 
 [dependencies]
 chrono = { version = "0.4", features = ["serde"] }

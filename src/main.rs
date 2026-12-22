@@ -410,6 +410,7 @@ impl TrackerApp {
                 ui.label(concat!("Version ", env!("CARGO_PKG_VERSION")));
                 ui.add_space(8.0);
                 ui.label("A standalone Rust desktop tracker.");
+                ui.label("Licensed under the MIT License.");
                 ui.colored_label(WARNING, "Not approved for flight or duty decisions.");
                 ui.label("Calculations and indicators are for testing only and are unvalidated.");
                 ui.label("Select Help for the offline user guide.");
