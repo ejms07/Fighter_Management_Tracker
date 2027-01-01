@@ -1,8 +1,9 @@
 # Fighter Management Tracker
 
-Current version: **0.1.0-preview.3**.
+Current version: **0.1.0-preview.4**.
 
-A standalone Rust desktop tracker for Windows, macOS, and Linux. It does not
+A standalone Rust desktop tracker built with **Slint 1.19.1** for Windows,
+macOS, and Linux. It does not
 open or require an Excel workbook. Start with an empty roster, add personnel,
 and record duty and flight hours. Data stays on the local computer.
 
@@ -30,7 +31,14 @@ are approved for it.
   indicators are not risk assessments; green does not mean safe or cleared.
   The completeness check verifies only record presence, not correctness.
 - Use **About** to see the version and links to the GitHub profile and GitHub
-  Sponsors. Use **Help** to open the offline HTML user guide in the default
+  Sponsors. On Windows x64 and ARM64, the app checks GitHub Releases at
+  startup; About also provides **Check for updates** and, when a newer matching
+  portable release is found, **Install update**. Updates preserve the separate
+  local JSON data file and restart the app after replacement. Other platforms
+  compile and run without the automatic updater. Updates from the public
+  repository require no GitHub token. An optional `GH_TOKEN` or `GITHUB_TOKEN`
+  is accepted from the launching environment for authenticated GitHub access
+  but is never stored or embedded. Use **Help** to open the offline HTML user guide in the default
   browser. The guide is embedded in the app and its temporary browser copy is
   available while the app remains open. The GitHub links require a connection.
 - Save changes immediately to a local JSON file. The overview shows its path.
@@ -80,8 +88,8 @@ independent verification and operational approval.
 
 ## Build and run
 
-Install the Rust toolchain and native build prerequisites for your platform,
-then run:
+Install Rust 1.100.1 (the verified toolchain) and the native build prerequisites
+for your platform, then run:
 
 ```text
 cargo build --release
@@ -89,7 +97,9 @@ cargo build --release
 
 The executable is written to `target/release` (with an `.exe` extension on
 Windows) and does not require the Rust toolchain to run. It still relies on
-platform-provided operating system and graphics components. Linux builds may
+platform-provided operating system and graphics components. Slint 1.19.1 is
+the current stable UI version selected for compatibility with Rust 1.100.1;
+`ui/app.slint` is compiled by `build.rs` using `slint-build`. Linux builds may
 require development packages for native windowing dependencies, and the
 executable may need `chmod +x` after copying it to Linux. Windows x64 has been
 smoke-tested. Windows ARM64 and Linux x64 have been cross-built but not tested
@@ -101,6 +111,12 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE).
 
 Prebuilt Windows x64 and ARM64 single-file executables are published on the
 [GitHub Releases](https://github.com/ejms07/Fighter_Management_Tracker/releases)
-page. The Windows release builds statically link the MSVC runtime; they still
+page, packaged as `Fighter_Management_Tracker-<version>-windows-x64.zip` or
+`...-arm64.zip`. The in-app updater accepts only the exact root executable
+inside the ZIP for the running architecture and reports network, archive,
+download, and installation errors. If replacement cannot be completed, keep
+the existing installation and download a release manually. Release checks use
+the public GitHub API and release assets; no credential is required.
+The Windows release builds statically link the MSVC runtime; they still
 depend on Windows and its graphics components. The embedded user guide does
 not require a separate file.

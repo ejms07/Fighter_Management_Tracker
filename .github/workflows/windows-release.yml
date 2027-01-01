@@ -71,7 +71,7 @@ jobs:
       - name: Download portable zip artifacts
         uses: actions/download-artifact@v4
         with:
-          pattern: Fighter_Management_Tracker-windows-*.zip
+          pattern: Fighter_Management_Tracker-*-windows-*.zip
           merge-multiple: true
           path: portable-zips
 

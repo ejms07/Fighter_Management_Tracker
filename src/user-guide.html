@@ -46,6 +46,7 @@
         <li><a href="#records">Daily records</a></li>
         <li><a href="#reports">Test indicators and reports</a></li>
         <li><a href="#backup">Storage and backup</a></li>
+        <li><a href="#updates">Application updates</a></li>
         <li><a href="#help">Help and troubleshooting</a></li>
       </ul>
     </nav>
@@ -64,7 +65,7 @@
           <li>Enter the profile details and select <strong>Save profile</strong>.</li>
           <li>Select the person, then choose <strong>+ Add record</strong> to enter a daily record.</li>
         </ol>
-        <p>The sidebar also provides <strong>Overview</strong>, <strong>30-day summary</strong>, <strong>Experience report</strong>, <strong>Help</strong>, and <strong>About</strong>. About displays the app version and links to GitHub and GitHub Sponsors; the links require an internet connection. Help opens this guide in your default browser.</p>
+        <p>The sidebar also provides <strong>Overview</strong>, <strong>30-day summary</strong>, <strong>Experience report</strong>, <strong>Help</strong>, and <strong>About</strong>. About displays the app version, update status, and links to GitHub and GitHub Sponsors; network features require an internet connection. Help opens this guide in your default browser.</p>
       </section>
 
       <section id="people">
@@ -118,11 +119,22 @@
         <p>Only one app instance can write to a data directory at a time. The app does not overwrite invalid existing data.</p>
       </section>
 
+      <section id="updates">
+        <h2>Application updates</h2>
+        <p>On Windows x64 and ARM64, the app automatically checks GitHub Releases when it starts. Open <strong>About</strong> to check again manually. When a newer version has a portable ZIP for the running architecture, select <strong>Install update</strong>.</p>
+        <p>The release repository is public, so no GitHub token is required. If <code>GH_TOKEN</code> (preferred) or <code>GITHUB_TOKEN</code> is present, the app uses it only for authenticated GitHub API requests. It does not embed, save, or write the credential.</p>
+        <p>The download and archive validation run without blocking the interface. The ZIP must contain exactly one root-level <code>Fighter_Management_Tracker.exe</code>. The app stages the update beside the running executable, starts a Windows helper, and closes only after that helper starts. The helper waits for the current process to exit, replaces the executable, and starts the new version.</p>
+        <p>The updater does not replace the local JSON records. If a network, validation, permission, or installation error appears, the existing version remains usable. A failure message is shown in the app; a helper failure is shown in a Windows dialog. You can also download the matching ZIP manually from GitHub Releases.</p>
+        <p>Automatic installation is unavailable on other operating systems and on unsupported Windows architectures.</p>
+      </section>
+
       <section id="help">
         <h2>Help and troubleshooting</h2>
         <ul>
           <li><strong>Guide will not open:</strong> check that a default browser is installed and available, then select Help again. The guide itself needs no network connection; its temporary browser copy is available while the app remains open.</li>
           <li><strong>Unable to open local data:</strong> close any other running copy, check the displayed error, and restart. Preserve the existing data file if it is reported invalid.</li>
+          <li><strong>Update check returns 401 or 404:</strong> verify the GitHub connection and repository URL. If an optional token is configured, verify that it is valid and has repository read access, or remove it and retry.</li>
+          <li><strong>Update check or install failed:</strong> review the displayed error, verify the network connection and permission to write beside the executable, then use <strong>Check for updates</strong> again or install the matching portable ZIP manually.</li>
           <li><strong>Yellow indicator or missing record count:</strong> review the entered dates. A missing day is not an explicit zero-duty day.</li>
           <li><strong>Unexpected values:</strong> check the entered records and note that the prototype calculations and labels have not been independently validated.</li>
         </ul>
