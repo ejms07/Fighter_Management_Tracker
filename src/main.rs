@@ -1184,6 +1184,22 @@ fn main() -> Result<(), slint::PlatformError> {
     let state = Rc::new(RefCell::new(TrackerApp::new()));
     connect(&window, state.clone());
     refresh(&window, &state.borrow());
+    #[cfg(windows)]
+    {
+        let weak = window.as_weak();
+        std::thread::spawn(move || {
+            if let Err(error) = updater::cleanup_legacy_staging() {
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(window) = weak.upgrade() {
+                        window.set_update_status(
+                            format!("The app started, but old updater cleanup failed: {error}")
+                                .into(),
+                        );
+                    }
+                });
+            }
+        });
+    }
     let mut post_update_cleanup = false;
     #[cfg(windows)]
     {

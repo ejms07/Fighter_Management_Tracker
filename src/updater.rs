@@ -546,6 +546,81 @@ pub fn cleanup_update_files(arguments: &[std::ffi::OsString]) -> Result<(), Stri
 }
 
 #[cfg(windows)]
+pub fn cleanup_legacy_staging() -> Result<usize, String> {
+    let executable = std::env::current_exe()
+        .map_err(|error| format!("Could not locate the running executable: {error}"))?;
+    let parent = executable
+        .parent()
+        .ok_or_else(|| "The running executable has no parent directory.".to_owned())?;
+    cleanup_legacy_staging_in(parent)
+}
+
+#[cfg(windows)]
+fn cleanup_legacy_staging_in(parent: &Path) -> Result<usize, String> {
+    let mut pending = Vec::new();
+    let entries = std::fs::read_dir(parent)
+        .map_err(|error| format!("Could not inspect update staging files: {error}"))?;
+    for entry in entries {
+        let entry = entry.map_err(|error| format!("Could not inspect an update file: {error}"))?;
+        let path = entry.path();
+        if path.is_dir()
+            && path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.starts_with(".fighter-management-update-"))
+        {
+            let contents = std::fs::read_dir(&path)
+                .map_err(|error| {
+                    format!(
+                        "Could not inspect update staging directory {}: {error}",
+                        path.display()
+                    )
+                })?
+                .map(|entry| entry.map(|entry| entry.file_name()))
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|error| {
+                    format!(
+                        "Could not inspect update staging directory {}: {error}",
+                        path.display()
+                    )
+                })?;
+            if contents
+                .iter()
+                .all(|name| name == "fighter-management-updater.exe")
+            {
+                pending.push(path);
+            }
+        }
+    }
+
+    let discovered = pending.len();
+    for _ in 0..120 {
+        pending.retain(|directory| {
+            let helper = directory.join("fighter-management-updater.exe");
+            let helper_removed = remove_if_present(&helper).is_ok();
+            if !helper_removed {
+                return true;
+            }
+            let contents = std::fs::read_dir(directory)
+                .ok()
+                .and_then(|mut entries| entries.next());
+            let empty = contents.is_none();
+            !(empty && std::fs::remove_dir(directory).is_ok())
+        });
+        if pending.is_empty() {
+            return Ok(discovered);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250));
+    }
+
+    Err(format!(
+        "Could not remove {} legacy update staging director{}.",
+        pending.len(),
+        if pending.len() == 1 { "y" } else { "ies" }
+    ))
+}
+
+#[cfg(windows)]
 fn remove_if_present(path: &Path) -> std::io::Result<()> {
     match std::fs::remove_file(path) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -746,5 +821,27 @@ mod tests {
         std::fs::write(&backup, b"backup").unwrap();
 
         cleanup_update_files(&[helper.into(), backup.into(), staging.into()]).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn legacy_staging_cleanup_ignores_unrelated_contents() {
+        let directory = tempfile::tempdir().unwrap();
+        let staging = directory.path().join(".fighter-management-update-old");
+        std::fs::create_dir(&staging).unwrap();
+        std::fs::write(
+            staging.join("fighter-management-updater.exe"),
+            b"old helper",
+        )
+        .unwrap();
+        std::fs::write(staging.join("unrelated.txt"), b"keep").unwrap();
+
+        assert_eq!(cleanup_legacy_staging_in(directory.path()).unwrap(), 0);
+        assert!(staging.exists());
+        assert!(staging.join("unrelated.txt").exists());
+
+        std::fs::remove_file(staging.join("unrelated.txt")).unwrap();
+        assert_eq!(cleanup_legacy_staging_in(directory.path()).unwrap(), 1);
+        assert!(!staging.exists());
     }
 }
