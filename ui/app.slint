@@ -181,7 +181,7 @@ export component MainWindow inherits Window {
                 Rectangle { height: 8px; }
                 Text { text: "FIGHTER"; color: #70beff; font-size: 24px; font-weight: 800; }
                 Text { text: "MANAGEMENT TRACKER"; color: #dce5ef; font-size: 12px; font-weight: 700; }
-                Text { text: "v0.1.0-preview.5"; color: #73869e; font-size: 11px; }
+                Text { text: "v0.1.0-preview.6"; color: #73869e; font-size: 11px; }
                 Rectangle { height: 21px; }
                 NavButton { label: "Overview"; selected: root.page == 0; clicked => { root.navigate(0); } }
                 NavButton { label: "Personnel & records"; selected: root.page == 1; clicked => { root.navigate(1); } }
@@ -404,7 +404,7 @@ export component MainWindow inherits Window {
             VerticalLayout {
                 padding: 24px; spacing: 9px;
                 Text { text: "About Fighter Management Tracker"; color: #f1f5f9; font-size: 22px; font-weight: 750; }
-                Text { text: "Version 0.1.0-preview.5"; color: #b8c5d5; }
+                Text { text: "Version 0.1.0-preview.6"; color: #b8c5d5; }
                 Text { text: "A standalone Rust desktop tracker."; color: #b8c5d5; }
                 Text { text: "Language: Rust"; color: #dce5ef; }
                 Text { text: "UI: Slint"; color: #dce5ef; }

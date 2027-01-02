@@ -1184,7 +1184,38 @@ fn main() -> Result<(), slint::PlatformError> {
     let state = Rc::new(RefCell::new(TrackerApp::new()));
     connect(&window, state.clone());
     refresh(&window, &state.borrow());
-    if updater::supported_platform() {
+    let mut post_update_cleanup = false;
+    #[cfg(windows)]
+    {
+        let arguments: Vec<_> = std::env::args_os().collect();
+        if arguments
+            .get(1)
+            .is_some_and(|argument| argument == "--post-update-cleanup")
+        {
+            post_update_cleanup = true;
+            window.set_update_status("Finishing update cleanup…".into());
+            let weak = window.as_weak();
+            let cleanup_arguments = arguments[2..].to_vec();
+            std::thread::spawn(move || {
+                let result = updater::cleanup_update_files(&cleanup_arguments);
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(window) = weak.upgrade() {
+                        window.set_update_status(
+                            result
+                                .map(|()| "The update completed successfully.".to_owned())
+                                .unwrap_or_else(|error| {
+                                    format!(
+                                        "The update completed, but cleanup could not finish: {error}"
+                                    )
+                                })
+                                .into(),
+                        );
+                    }
+                });
+            });
+        }
+    }
+    if updater::supported_platform() && !post_update_cleanup {
         start_update_check(&window);
     }
     window.run()

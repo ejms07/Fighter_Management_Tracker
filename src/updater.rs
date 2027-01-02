@@ -474,17 +474,17 @@ pub fn run_helper(arguments: &[std::ffi::OsString]) -> Result<(), String> {
         };
     }
 
-    match std::process::Command::new(&target).spawn() {
-        Ok(_) => {
-            std::fs::remove_file(&backup).map_err(|error| {
-                format!("The update started, but backup cleanup failed: {error}")
-            })?;
-            schedule_delete(&helper)?;
-            if let Some(staging_directory) = helper.parent() {
-                schedule_delete(staging_directory)?;
-            }
-            Ok(())
-        }
+    let staging_directory = helper
+        .parent()
+        .ok_or_else(|| "The updater helper has no staging directory.".to_owned())?;
+    match std::process::Command::new(&target)
+        .arg("--post-update-cleanup")
+        .arg(&helper)
+        .arg(&backup)
+        .arg(staging_directory)
+        .spawn()
+    {
+        Ok(_) => Ok(()),
         Err(error) => {
             let new_executable = staged;
             let move_new = std::fs::rename(&target, &new_executable);
@@ -522,19 +522,35 @@ pub fn report_helper_error(error: &str) {
 }
 
 #[cfg(windows)]
-fn schedule_delete(path: &Path) -> Result<(), String> {
-    use std::os::windows::ffi::OsStrExt;
-    use windows_sys::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_DELAY_UNTIL_REBOOT};
-
-    let path: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
-    let result =
-        unsafe { MoveFileExW(path.as_ptr(), std::ptr::null(), MOVEFILE_DELAY_UNTIL_REBOOT) };
-    if result == 0 {
-        return Err(
-            "The update succeeded, but the helper could not schedule its own cleanup.".into(),
-        );
+pub fn cleanup_update_files(arguments: &[std::ffi::OsString]) -> Result<(), String> {
+    if arguments.len() != 3 {
+        return Err("Post-update cleanup received invalid arguments.".into());
     }
-    Ok(())
+    let helper = PathBuf::from(&arguments[0]);
+    let backup = PathBuf::from(&arguments[1]);
+    let staging_directory = PathBuf::from(&arguments[2]);
+    for _ in 0..60 {
+        let helper_removed = remove_if_present(&helper);
+        let backup_removed = remove_if_present(&backup);
+        let directory_removed =
+            !staging_directory.exists() || std::fs::remove_dir(&staging_directory).is_ok();
+        if helper_removed.is_ok() && backup_removed.is_ok() && directory_removed {
+            return Ok(());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250));
+    }
+    Err(format!(
+        "Could not remove the updater files in {}.",
+        staging_directory.display()
+    ))
+}
+
+#[cfg(windows)]
+fn remove_if_present(path: &Path) -> std::io::Result<()> {
+    match std::fs::remove_file(path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        result => result,
+    }
 }
 
 #[cfg(test)]
@@ -716,5 +732,19 @@ mod tests {
         archive.finish().unwrap();
         validate_and_extract(&archive_path, &output_path).unwrap();
         assert_eq!(std::fs::read(output_path).unwrap(), b"test executable");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn post_update_cleanup_removes_staged_files_and_directory() {
+        let directory = tempfile::tempdir().unwrap();
+        let staging = directory.path().join(".fighter-management-update-test");
+        std::fs::create_dir(&staging).unwrap();
+        let helper = staging.join("helper.exe");
+        let backup = directory.path().join("current.exe.update-backup");
+        std::fs::write(&helper, b"helper").unwrap();
+        std::fs::write(&backup, b"backup").unwrap();
+
+        cleanup_update_files(&[helper.into(), backup.into(), staging.into()]).unwrap();
     }
 }
