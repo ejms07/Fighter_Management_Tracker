@@ -21,4 +21,7 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
 
 [build-dependencies]
+ico = "0.4"
+image = { version = "0.25", default-features = false, features = ["png"] }
 slint-build = "1.19.1"
+winresource = "0.1"
