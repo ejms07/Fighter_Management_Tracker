@@ -1,6 +1,6 @@
 # Fighter Management Tracker
 
-Current version: **0.1.0-preview.4**.
+Current version: **0.1.0-preview.5**.
 
 A standalone Rust desktop tracker built with **Slint 1.19.1** for Windows,
 macOS, and Linux. It does not
